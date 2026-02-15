@@ -1,7 +1,7 @@
 
 import React, { useState, useEffect } from 'react';
-import { Settings as SettingsIcon, Brain, Database, Trash2 } from 'lucide-react';
-import { AIProvider, getCurrentProvider, setCurrentProvider } from '../services/aiProvider';
+import { Settings as SettingsIcon, Brain, Database, Trash2, Cpu } from 'lucide-react';
+import { AIProvider, getCurrentProvider, setCurrentProvider, getUseLocalForParsing, setUseLocalForParsing } from '../services/aiProvider';
 import { clearAllData } from '../services/database';
 
 interface SettingsProps {
@@ -13,6 +13,7 @@ export const Settings: React.FC<SettingsProps> = ({ onProviderChange, onDataClea
   const [provider, setProvider] = useState<AIProvider>(getCurrentProvider());
   const [isOpen, setIsOpen] = useState(false);
   const [showClearConfirm, setShowClearConfirm] = useState(false);
+  const [useLocalForParsing, setUseLocalForParsingState] = useState<boolean>(getUseLocalForParsing());
 
   useEffect(() => {
     // Listen for changes from other components
@@ -28,6 +29,12 @@ export const Settings: React.FC<SettingsProps> = ({ onProviderChange, onDataClea
     setCurrentProvider(newProvider);
     setProvider(newProvider);
     onProviderChange?.(newProvider);
+  };
+
+  const handleToggleLocalParsing = () => {
+    const newValue = !useLocalForParsing;
+    setUseLocalForParsing(newValue);
+    setUseLocalForParsingState(newValue);
   };
 
   const handleClearDatabase = async () => {
@@ -59,7 +66,7 @@ export const Settings: React.FC<SettingsProps> = ({ onProviderChange, onDataClea
     {
       id: 'koboldcpp',
       name: 'Koboldcpp (Local)',
-      description: 'Local model - text receipts only',
+      description: 'Local model - use hybrid mode instead',
       color: 'blue'
     },
   ];
@@ -124,6 +131,45 @@ export const Settings: React.FC<SettingsProps> = ({ onProviderChange, onDataClea
                   </button>
                 ))}
               </div>
+            </div>
+
+            {/* Local Model Hybrid Mode */}
+            <div className="p-3 border-b border-slate-100">
+              <div className="flex items-center gap-2 text-xs font-semibold text-slate-500 mb-3">
+                <Cpu className="w-4 h-4" />
+                Hybrid Mode
+              </div>
+              <button
+                onClick={handleToggleLocalParsing}
+                className={`w-full flex items-center justify-between px-3 py-2.5 text-sm rounded-md transition-colors ${
+                  useLocalForParsing
+                    ? 'bg-blue-50 text-blue-700'
+                    : 'text-slate-700 hover:bg-slate-50'
+                }`}
+              >
+                <div>
+                  <div className="font-medium text-left">Use Local for Parsing</div>
+                  <div className="text-xs text-slate-500 mt-0.5 text-left">
+                    {useLocalForParsing
+                      ? 'Koboldcpp for receipts, main AI for other tasks'
+                      : 'Use main AI provider for all tasks'}
+                  </div>
+                </div>
+                <div className={`w-10 h-6 rounded-full transition-colors ${
+                  useLocalForParsing ? 'bg-blue-600' : 'bg-slate-300'
+                }`}>
+                  <div className={`w-5 h-5 bg-white rounded-full shadow-sm transition-transform transform ${
+                    useLocalForParsing ? 'translate-x-5' : 'translate-x-0.5'
+                  } mt-0.5`} />
+                </div>
+              </button>
+              {useLocalForParsing && (
+                <div className="mt-2 px-3 py-2 bg-blue-50 border border-blue-200 rounded-md">
+                  <p className="text-xs text-blue-800">
+                    <strong>Active:</strong> Receipt parsing uses local PDF extractor + Koboldcpp. Smart Shop and other features use {provider === 'claude' ? 'Claude' : 'Gemini'}.
+                  </p>
+                </div>
+              )}
             </div>
 
             {/* Database Section */}

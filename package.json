@@ -6,20 +6,23 @@
   "scripts": {
     "dev": "vite",
     "build": "vite build",
-    "preview": "vite preview"
+    "preview": "vite preview",
+    "debug:health": "node -e \"Promise.all([fetch('http://localhost:8000/health').then(r => console.log('PDF Extractor:', r.ok ? '✓ Running' : '✗ Down')).catch(() => console.log('PDF Extractor: ✗ Down')), fetch('http://localhost:5001/api/v1/model').then(r => console.log('Koboldcpp:', r.ok ? '✓ Running' : '✗ Down')).catch(() => console.log('Koboldcpp: ✗ Down'))])\"",
+    "debug:clear": "node -e \"const fs = require('fs'); const path = require('path'); const dbPath = path.join(require('os').homedir(), '.cache', 'chrome-devtools-mcp', 'chrome-profile-stable'); console.log('Database path:', dbPath); console.log('Use browser DevTools > Application > IndexedDB to inspect SmartCartDB')\""
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^0.32.1",
     "@google/genai": "^1.41.0",
     "dexie": "^4.0.11",
+    "lucide-react": "^0.469.0",
     "react": "^19.2.4",
     "react-dom": "^19.2.4",
-    "lucide-react": "^0.469.0",
     "recharts": "^2.15.0"
   },
   "devDependencies": {
     "@types/node": "^22.14.0",
     "@vitejs/plugin-react": "^5.0.0",
+    "chrome-devtools-mcp": "^0.17.0",
     "typescript": "~5.8.2",
     "vite": "^6.2.0"
   }

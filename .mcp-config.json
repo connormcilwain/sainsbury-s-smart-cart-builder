@@ -1,0 +1,15 @@
+{
+  "$schema": "https://modelcontextprotocol.io/schema.json",
+  "mcpServers": {
+    "chrome-devtools": {
+      "command": "npx",
+      "args": [
+        "-y",
+        "chrome-devtools-mcp@latest",
+        "--headless=false",
+        "--isolated=true"
+      ],
+      "description": "Chrome DevTools for debugging PDF parsing and receipt processing"
+    }
+  }
+}

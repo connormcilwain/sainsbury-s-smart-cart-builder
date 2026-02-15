@@ -1,7 +1,8 @@
 
-import React from 'react';
-import { ShoppingBag, BarChart2, PlusCircle, Sparkles, Heart } from 'lucide-react';
+import React, { useState } from 'react';
+import { ShoppingBag, BarChart2, PlusCircle, Sparkles, Heart, HelpCircle } from 'lucide-react';
 import { Settings } from './Settings';
+import { Help } from './Help';
 
 interface HeaderProps {
   activeTab: 'import' | 'insights' | 'smart-shop' | 'favorites';
@@ -9,8 +10,12 @@ interface HeaderProps {
 }
 
 export const Header: React.FC<HeaderProps> = ({ activeTab, onTabChange }) => {
+  const [isHelpOpen, setIsHelpOpen] = useState(false);
+
   return (
-    <header className="bg-white border-b border-orange-100 sticky top-0 z-50">
+    <>
+      <Help isOpen={isHelpOpen} onClose={() => setIsHelpOpen(false)} />
+      <header className="bg-white border-b border-orange-100 sticky top-0 z-50">
       <div className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between">
         <div className="flex items-center gap-2">
           <div className="bg-orange-600 p-2 rounded-lg">
@@ -25,6 +30,14 @@ export const Header: React.FC<HeaderProps> = ({ activeTab, onTabChange }) => {
         </div>
 
         <div className="flex gap-1 sm:gap-2 items-center">
+          <button
+            onClick={() => setIsHelpOpen(true)}
+            className="flex items-center gap-2 px-3 py-2 rounded-lg text-sm font-medium transition-colors bg-slate-100 text-slate-700 hover:bg-slate-200"
+            title="Help"
+          >
+            <HelpCircle className="w-4 h-4" />
+            <span className="hidden lg:inline">Help</span>
+          </button>
           <Settings />
           <button
             onClick={() => onTabChange('import')}
@@ -79,5 +92,6 @@ export const Header: React.FC<HeaderProps> = ({ activeTab, onTabChange }) => {
         </div>
       </div>
     </header>
+    </>
   );
 };

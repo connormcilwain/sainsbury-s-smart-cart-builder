@@ -17,6 +17,16 @@ export const setCurrentProvider = (provider: AIProvider): void => {
   localStorage.setItem('sainsburys_ai_provider', provider);
 };
 
+// Get/set whether to use local model for receipt parsing
+export const getUseLocalForParsing = (): boolean => {
+  const stored = localStorage.getItem('sainsburys_use_local_parsing');
+  return stored === 'true';
+};
+
+export const setUseLocalForParsing = (enabled: boolean): void => {
+  localStorage.setItem('sainsburys_use_local_parsing', enabled.toString());
+};
+
 // Get the appropriate service based on current provider
 const getService = () => {
   const provider = getCurrentProvider();
@@ -31,6 +41,15 @@ interface InputData {
 }
 
 export const parseReceipt = async (input: string | InputData): Promise<Order> => {
+  // Check if we should use local model for parsing (hybrid mode)
+  const useLocalForParsing = getUseLocalForParsing();
+
+  if (useLocalForParsing) {
+    // Use Koboldcpp for parsing regardless of main provider
+    return koboldcppService.parseReceipt(input);
+  }
+
+  // Use the main provider
   const service = getService();
   return service.parseReceipt(input);
 };

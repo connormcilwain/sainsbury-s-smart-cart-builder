@@ -1,5 +1,6 @@
 
 import { Order, ShoppingItem } from "../types";
+import { extractTextFromPDF } from "./pdfExtractor";
 
 // Koboldcpp API endpoint - adjust if your setup differs
 const KOBOLDCPP_URL = "http://localhost:5001/api/v1/generate";
@@ -20,10 +21,23 @@ interface InputData {
 
 export const parseReceipt = async (input: string | InputData): Promise<Order> => {
   try {
-    const isText = typeof input === 'string';
+    let textInput: string;
 
-    if (!isText) {
-      throw new Error("Koboldcpp only supports text input. Image/PDF parsing requires Claude or Gemini.");
+    if (typeof input === 'string') {
+      // Already text
+      textInput = input;
+    } else {
+      // Handle PDF or image
+      const isPDF = input.mimeType.includes('pdf');
+
+      if (isPDF) {
+        // Extract text from PDF using local server
+        console.log("Extracting text from PDF using local server...");
+        textInput = await extractTextFromPDF(input.data);
+      } else {
+        // Images not supported by Koboldcpp
+        throw new Error("Koboldcpp only supports text and PDF input. Image parsing requires Claude or Gemini.");
+      }
     }
 
     const prompt = `Extract data from this receipt and return ONLY valid JSON in this exact format:
@@ -50,7 +64,7 @@ CRITICAL RULES:
 5. If prices are missing, estimate reasonably for UK market (GBP). If date is missing, use today's date.
 
 Receipt text:
-${input}
+${textInput}
 
 Return ONLY the JSON, no other text.`;
 
