@@ -38,16 +38,46 @@ export const extractTextFromPDF = async (base64Data: string): Promise<string> =>
 
     const result = await response.json();
 
-    // The API returns the extracted text directly
-    // Adjust this based on the actual response structure
-    const extractedText = typeof result === 'string' ? result : result.text || result[0]?.text || JSON.stringify(result);
+    // The API returns { results: [{ filename, page_count, pages: [{ page_number, text, tables }] }] }
+    // Extract just the page text, concatenated in order
+    let extractedText: string;
+    if (typeof result === 'string') {
+      extractedText = result;
+    } else if (result.results?.[0]?.pages) {
+      extractedText = result.results[0].pages
+        .map((p: { text: string }) => p.text)
+        .join('\n');
+    } else if (result.text) {
+      extractedText = result.text;
+    } else if (result[0]?.text) {
+      extractedText = result[0].text;
+    } else {
+      extractedText = JSON.stringify(result);
+    }
 
     if (!extractedText || extractedText.trim().length === 0) {
       throw new Error("No text extracted from PDF");
     }
 
-    console.log(`Extracted text from PDF (${extractedText.length} characters)`);
-    return extractedText;
+    // Trim boilerplate text that wastes tokens for local LLM processing
+    const boilerplateCutoffs = [
+      'Thanks for shopping with us',
+      'Right to return goods',
+      'The total cost shown includes',
+      'Food Information',
+      'Need any help?',
+    ];
+    let trimmedText = extractedText;
+    for (const cutoff of boilerplateCutoffs) {
+      const idx = trimmedText.indexOf(cutoff);
+      if (idx > 0) {
+        trimmedText = trimmedText.substring(0, idx).trim();
+        break;
+      }
+    }
+
+    console.log(`Extracted text from PDF (${trimmedText.length} characters, trimmed from ${extractedText.length})`);
+    return trimmedText;
 
   } catch (error) {
     console.error("Error extracting text from PDF:", error);

@@ -2,8 +2,8 @@
 import { Order, ShoppingItem } from "../types";
 import { extractTextFromPDF } from "./pdfExtractor";
 
-// Koboldcpp API endpoint - adjust if your setup differs
-const KOBOLDCPP_URL = "http://localhost:5001/api/v1/generate";
+// Koboldcpp OpenAI-compatible chat endpoint (instruct models need chat format)
+const KOBOLDCPP_URL = "http://localhost:5001/v1/chat/completions";
 
 // Generate deterministic ID to prevent duplicates
 const generateOrderId = (order: Partial<Order>): string => {
@@ -40,33 +40,19 @@ export const parseReceipt = async (input: string | InputData): Promise<Order> =>
       }
     }
 
-    const prompt = `Extract data from this receipt and return ONLY valid JSON in this exact format:
-{
-  "date": "YYYY-MM-DD",
-  "store": "Name of the supermarket",
-  "total": 0.00,
-  "items": [
-    {
-      "name": "Item name",
-      "quantity": "1x",
-      "category": "Category",
-      "price": 0.00,
-      "notes": "Optional notes"
-    }
-  ]
-}
+    const systemPrompt = `You are a receipt parser. Extract data from receipts and return ONLY valid JSON. No explanation, no markdown, just JSON.
 
-CRITICAL RULES:
-1. If the receipt says "Item A substituted with Item B", ONLY extract Item B (the item actually received). Add "Substituted from Item A" to the notes.
-2. Extract the slot time or delivery date and convert strictly to YYYY-MM-DD ISO format.
-3. Extract the price paid. If e-vouchers or savings are listed, use the 'Total paid' for the order total.
-4. Categorize items into: "Fruit & Veg", "Dairy", "Bakery", "Pantry", "Household", "Meat & Fish", "Drinks", "Frozen", "Other".
-5. If prices are missing, estimate reasonably for UK market (GBP). If date is missing, use today's date.
+Rules:
+- If "Item A substituted with Item B", only extract Item B. Add "Substituted from Item A" to notes.
+- Convert dates to YYYY-MM-DD format.
+- Use "Total paid" for the order total (after discounts/vouchers).
+- Categories: "Fruit & Veg", "Dairy", "Bakery", "Pantry", "Household", "Meat & Fish", "Drinks", "Frozen", "Other".`;
 
-Receipt text:
-${textInput}
+    const userPrompt = `Parse this receipt into JSON with this format:
+{"date":"YYYY-MM-DD","store":"Store name","total":0.00,"items":[{"name":"Item","quantity":"1x","category":"Category","price":0.00,"notes":""}]}
 
-Return ONLY the JSON, no other text.`;
+Receipt:
+${textInput}`;
 
     const response = await fetch(KOBOLDCPP_URL, {
       method: 'POST',
@@ -74,13 +60,14 @@ Return ONLY the JSON, no other text.`;
         'Content-Type': 'application/json',
       },
       body: JSON.stringify({
-        prompt: prompt,
-        max_context_length: 4096,
-        max_length: 2000,
+        model: "koboldcpp",
+        messages: [
+          { role: "system", content: systemPrompt },
+          { role: "user", content: userPrompt },
+        ],
+        max_tokens: 4000,
         temperature: 0.3,
         top_p: 0.9,
-        rep_pen: 1.1,
-        stop_sequence: ["}\n\n", "```"],
       })
     });
 
@@ -89,16 +76,35 @@ Return ONLY the JSON, no other text.`;
     }
 
     const data = await response.json();
-    const generatedText = data.results?.[0]?.text || "";
+    const generatedText = data.choices?.[0]?.message?.content || "";
 
-    // Extract JSON from response
+    // Extract JSON from response, handling potential truncation
     let jsonText = generatedText.trim();
     const jsonMatch = jsonText.match(/\{[\s\S]*\}/);
     if (jsonMatch) {
       jsonText = jsonMatch[0];
     }
 
-    const result = JSON.parse(jsonText);
+    let result;
+    try {
+      result = JSON.parse(jsonText);
+    } catch {
+      // If JSON is truncated (finish_reason: length), try to repair it
+      console.warn("JSON truncated, attempting repair...");
+      // Find the last complete item by looking for the last complete object in items array
+      const lastCompleteItem = jsonText.lastIndexOf('}');
+      if (lastCompleteItem > 0) {
+        const repaired = jsonText.substring(0, lastCompleteItem + 1) + ']}';
+        try {
+          result = JSON.parse(repaired);
+          console.log(`Repaired truncated JSON - recovered ${result.items?.length || 0} items`);
+        } catch {
+          throw new Error("Failed to parse or repair Koboldcpp response");
+        }
+      } else {
+        throw new Error("Failed to parse Koboldcpp response as JSON");
+      }
+    }
 
     return {
       ...result,
