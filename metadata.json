@@ -1,0 +1,5 @@
+{
+  "name": "Sainsbury's Smart Cart Builder",
+  "description": "Intelligently parses unstructured text from previous orders or recipes to generate a structured shopping list with direct search links to Sainsbury's.",
+  "requestFramePermissions": []
+}
