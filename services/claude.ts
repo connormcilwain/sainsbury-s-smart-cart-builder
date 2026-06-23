@@ -2,10 +2,8 @@
 import Anthropic from "@anthropic-ai/sdk";
 import { Order, ShoppingItem } from "../types";
 
-const anthropic = new Anthropic({
-  apiKey: process.env.ANTHROPIC_API_KEY,
-  dangerouslyAllowBrowser: true // Required for client-side usage
-});
+const getAnthropicKey = () => localStorage.getItem('sainsburys_anthropic_api_key') || process.env.ANTHROPIC_API_KEY || '';
+const getClient = () => new Anthropic({ apiKey: getAnthropicKey(), dangerouslyAllowBrowser: true });
 
 // Rate limiter to stay within 8000 tokens/min
 let lastRequestTime = 0;
@@ -91,7 +89,7 @@ export const parseReceipt = async (input: string | InputData): Promise<Order> =>
 
     await waitForRateLimit();
 
-    const response = await anthropic.messages.create({
+    const response = await getClient().messages.create({
       model: "claude-sonnet-4-5-20250929",
       max_tokens: 2000,
       system: `You are a receipt parsing assistant specially trained on UK supermarket receipts (Sainsbury's, Tesco, etc.).
@@ -170,7 +168,7 @@ export const generateSmartList = async (history: Order[], userPrompt: string, bu
 
     await waitForRateLimit();
 
-    const response = await anthropic.messages.create({
+    const response = await getClient().messages.create({
       model: "claude-sonnet-4-5-20250929",
       max_tokens: 2500,
       system: `You are an expert UK shopping assistant. Create a new shopping list based on the user's request and their past purchase habits.
@@ -245,7 +243,7 @@ export const updateSmartList = async (currentOrder: Order, adjustmentPrompt: str
 
     await waitForRateLimit();
 
-    const response = await anthropic.messages.create({
+    const response = await getClient().messages.create({
       model: "claude-sonnet-4-5-20250929",
       max_tokens: 1500,
       system: `You are an expert shopping assistant. The user wants to adjust their current shopping list.
@@ -314,7 +312,7 @@ export const generateMealIngredients = async (mealName: string): Promise<Shoppin
 
     await waitForRateLimit();
 
-    const response = await anthropic.messages.create({
+    const response = await getClient().messages.create({
       model: "claude-sonnet-4-5-20250929",
       max_tokens: 1200,
       system: `You are a culinary assistant.

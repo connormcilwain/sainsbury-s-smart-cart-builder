@@ -3,6 +3,7 @@ import { Order, ShoppingItem } from "../types";
 import * as geminiService from "./gemini";
 import * as claudeService from "./claude";
 import * as koboldcppService from "./koboldcpp";
+import { isPDFExtractorAvailable } from "./pdfExtractor";
 
 export type AIProvider = 'gemini' | 'claude' | 'koboldcpp';
 
@@ -45,6 +46,13 @@ export const parseReceipt = async (input: string | InputData): Promise<Order> =>
   const useLocalForParsing = getUseLocalForParsing();
 
   if (useLocalForParsing) {
+    // Koboldcpp requires the local PDF server for PDF files — check it's reachable first
+    const isPDF = typeof input !== 'string' && input.mimeType.includes('pdf');
+    if (isPDF && !(await isPDFExtractorAvailable())) {
+      console.warn("Hybrid mode enabled but PDF extractor server is unavailable — falling back to selected provider.");
+      const service = getService();
+      return service.parseReceipt(input);
+    }
     // Use Koboldcpp for parsing regardless of main provider
     return koboldcppService.parseReceipt(input);
   }

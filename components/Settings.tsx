@@ -1,6 +1,6 @@
 
 import React, { useState, useEffect } from 'react';
-import { Settings as SettingsIcon, Brain, Database, Trash2, Cpu } from 'lucide-react';
+import { Settings as SettingsIcon, Brain, Database, Trash2, Cpu, Key, Eye, EyeOff } from 'lucide-react';
 import { AIProvider, getCurrentProvider, setCurrentProvider, getUseLocalForParsing, setUseLocalForParsing } from '../services/aiProvider';
 import { clearAllData } from '../services/database';
 
@@ -14,6 +14,11 @@ export const Settings: React.FC<SettingsProps> = ({ onProviderChange, onDataClea
   const [isOpen, setIsOpen] = useState(false);
   const [showClearConfirm, setShowClearConfirm] = useState(false);
   const [useLocalForParsing, setUseLocalForParsingState] = useState<boolean>(getUseLocalForParsing());
+  const [geminiKey, setGeminiKey] = useState(() => localStorage.getItem('sainsburys_gemini_api_key') || '');
+  const [anthropicKey, setAnthropicKey] = useState(() => localStorage.getItem('sainsburys_anthropic_api_key') || '');
+  const [showGeminiKey, setShowGeminiKey] = useState(false);
+  const [showAnthropicKey, setShowAnthropicKey] = useState(false);
+  const [keySaved, setKeySaved] = useState<string | null>(null);
 
   useEffect(() => {
     // Listen for changes from other components
@@ -35,6 +40,17 @@ export const Settings: React.FC<SettingsProps> = ({ onProviderChange, onDataClea
     const newValue = !useLocalForParsing;
     setUseLocalForParsing(newValue);
     setUseLocalForParsingState(newValue);
+  };
+
+  const handleSaveKey = (provider: 'gemini' | 'anthropic', value: string) => {
+    const key = provider === 'gemini' ? 'sainsburys_gemini_api_key' : 'sainsburys_anthropic_api_key';
+    if (value.trim()) {
+      localStorage.setItem(key, value.trim());
+    } else {
+      localStorage.removeItem(key);
+    }
+    setKeySaved(provider);
+    setTimeout(() => setKeySaved(null), 2000);
   };
 
   const handleClearDatabase = async () => {
@@ -170,6 +186,75 @@ export const Settings: React.FC<SettingsProps> = ({ onProviderChange, onDataClea
                   </p>
                 </div>
               )}
+            </div>
+
+            {/* API Keys Section */}
+            <div className="p-3 border-b border-slate-100">
+              <div className="flex items-center gap-2 text-xs font-semibold text-slate-500 mb-3">
+                <Key className="w-4 h-4" />
+                API Keys
+              </div>
+              <p className="text-xs text-slate-500 mb-3">
+                Keys are stored locally in your browser and sent directly to the AI provider.
+              </p>
+              <div className="space-y-3">
+                {/* Gemini */}
+                <div>
+                  <label className="text-xs font-medium text-slate-600 mb-1 block">Gemini API Key</label>
+                  <div className="flex gap-1">
+                    <div className="relative flex-1">
+                      <input
+                        type={showGeminiKey ? 'text' : 'password'}
+                        value={geminiKey}
+                        onChange={e => setGeminiKey(e.target.value)}
+                        placeholder="AIza…"
+                        className="w-full px-2 py-1.5 text-xs border border-slate-200 rounded-md pr-7 font-mono focus:outline-none focus:ring-1 focus:ring-orange-400"
+                      />
+                      <button
+                        type="button"
+                        onClick={() => setShowGeminiKey(v => !v)}
+                        className="absolute right-1.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600"
+                      >
+                        {showGeminiKey ? <EyeOff className="w-3.5 h-3.5" /> : <Eye className="w-3.5 h-3.5" />}
+                      </button>
+                    </div>
+                    <button
+                      onClick={() => handleSaveKey('gemini', geminiKey)}
+                      className="px-2.5 py-1.5 text-xs font-medium rounded-md bg-orange-100 text-orange-700 hover:bg-orange-200 transition-colors shrink-0"
+                    >
+                      {keySaved === 'gemini' ? '✓' : 'Save'}
+                    </button>
+                  </div>
+                </div>
+                {/* Anthropic */}
+                <div>
+                  <label className="text-xs font-medium text-slate-600 mb-1 block">Anthropic API Key</label>
+                  <div className="flex gap-1">
+                    <div className="relative flex-1">
+                      <input
+                        type={showAnthropicKey ? 'text' : 'password'}
+                        value={anthropicKey}
+                        onChange={e => setAnthropicKey(e.target.value)}
+                        placeholder="sk-ant-…"
+                        className="w-full px-2 py-1.5 text-xs border border-slate-200 rounded-md pr-7 font-mono focus:outline-none focus:ring-1 focus:ring-purple-400"
+                      />
+                      <button
+                        type="button"
+                        onClick={() => setShowAnthropicKey(v => !v)}
+                        className="absolute right-1.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600"
+                      >
+                        {showAnthropicKey ? <EyeOff className="w-3.5 h-3.5" /> : <Eye className="w-3.5 h-3.5" />}
+                      </button>
+                    </div>
+                    <button
+                      onClick={() => handleSaveKey('anthropic', anthropicKey)}
+                      className="px-2.5 py-1.5 text-xs font-medium rounded-md bg-purple-100 text-purple-700 hover:bg-purple-200 transition-colors shrink-0"
+                    >
+                      {keySaved === 'anthropic' ? '✓' : 'Save'}
+                    </button>
+                  </div>
+                </div>
+              </div>
             </div>
 
             {/* Database Section */}

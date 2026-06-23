@@ -2,7 +2,8 @@
 import { GoogleGenAI, Type } from "@google/genai";
 import { Order, ShoppingItem } from "../types";
 
-const ai = new GoogleGenAI({ apiKey: process.env.GEMINI_API_KEY });
+const getGeminiKey = () => localStorage.getItem('sainsburys_gemini_api_key') || process.env.GEMINI_API_KEY || '';
+const getAI = () => new GoogleGenAI({ apiKey: getGeminiKey() });
 
 // Generate deterministic ID to prevent duplicates
 const generateOrderId = (order: Partial<Order>): string => {
@@ -36,7 +37,7 @@ export const parseReceipt = async (input: string | InputData): Promise<Order> =>
       parts.push({ text: "Extract data from this receipt image/PDF." });
     }
 
-    const response = await ai.models.generateContent({
+    const response = await getAI().models.generateContent({
       model: 'gemini-3-flash-preview',
       contents: {
         parts: parts
@@ -114,7 +115,7 @@ export const generateSmartList = async (history: Order[], userPrompt: string, bu
       .map(([name, count]) => `${name} (bought ${count} times, ~£${itemPrices[name]?.toFixed(2) || '?'})`)
       .join(", ");
 
-    const response = await ai.models.generateContent({
+    const response = await getAI().models.generateContent({
       model: 'gemini-3-pro-preview', 
       contents: {
         parts: [
@@ -187,7 +188,7 @@ export const updateSmartList = async (currentOrder: Order, adjustmentPrompt: str
     const currentListContext = JSON.stringify(currentOrder.items);
     const currentDate = new Date().toLocaleDateString('en-GB', { month: 'long' });
 
-    const response = await ai.models.generateContent({
+    const response = await getAI().models.generateContent({
       model: 'gemini-3-flash-preview',
       contents: {
         parts: [
@@ -253,7 +254,7 @@ export const updateSmartList = async (currentOrder: Order, adjustmentPrompt: str
 export const generateMealIngredients = async (mealName: string): Promise<ShoppingItem[]> => {
   try {
     const currentDate = new Date().toLocaleDateString('en-GB', { month: 'long' });
-    const response = await ai.models.generateContent({
+    const response = await getAI().models.generateContent({
       model: 'gemini-3-flash-preview',
       contents: {
         parts: [

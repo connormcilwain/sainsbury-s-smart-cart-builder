@@ -24,3 +24,5 @@ dist-ssr
 *.sw?
 
 test_data
+debug_response.json
+.mcp-config.json
